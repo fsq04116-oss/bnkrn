@@ -8,15 +8,16 @@ Android / Linux ARM64 커널 공간 메모리 읽기·쓰기 및 디버깅 프�
 
 ---
 
-## 저자
+## 프로젝트 정보
 
-| 항목 | 정보 |
+| 항목 | 내용 |
 |---|---|
-| 문제 보고 | issue 권장, 커널 버전·기기 모델·`dmesg` 마지막 200줄 첨부 |
-
-본 프로젝트는 학습·연구 목적으로만 공개하며 상업적 또는 불법 사용을 상정하지 않음
-
----
+| 프로젝트 | BNKRN |
+| 공식 사이트 | <https://bnkrn.jujue.sbs/> |
+| 다운로드 | <https://bnkrn.jujue.sbs/download> |
+| 변경 이력 | <https://bnkrn.jujue.sbs/changelog> |
+| 디바이스 인증 | <https://bnkrn.jujue.sbs/verify> |
+| 피드백 | 커널 버전, 기기 모델, `dmesg` 마지막 200줄 첨부 |
 
 ## 지원 범위
 

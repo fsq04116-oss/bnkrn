@@ -8,15 +8,16 @@ Android / Linux ARM64 向けカーネル空間メモリアクセス・デバッ�
 
 ---
 
-## 作者と連絡先
+## プロジェクト情報
 
-| 項目 | 情報 |
+| 項目 | 内容 |
 |---|---|
-| 不具合報告 | issue を推奨。カーネル版、機種、`dmesg` 末尾 200 行を添付 |
-
-本プロジェクトは学習・研究目的の公開であり、商用利用や違法用途を想定しない
-
----
+| プロジェクト | BNKRN |
+| 公式サイト | <https://bnkrn.jujue.sbs/> |
+| ダウンロード | <https://bnkrn.jujue.sbs/download> |
+| 更新履歴 | <https://bnkrn.jujue.sbs/changelog> |
+| デバイス認証 | <https://bnkrn.jujue.sbs/verify> |
+| フィードバック | カーネル版・機種・`dmesg` 末尾 200 行を添えて |
 
 ## 対応範囲
 

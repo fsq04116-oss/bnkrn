@@ -80,7 +80,7 @@ ETM 那条路已删除：Coresight 需要目标 SoC 打开时钟与 funnel，机
 这样 CI 还没重编时，包里的 ko 也能以 `bnkrn` 加载、`rmmod bnkrn` 卸载；
 CI 重编出真 `bnkrn` 之后脚本自动跳过（幂等）。
 
-## 打包（与官方 Ver.30.0 同构）
+## 打包
 
 ```
 BNKRN-driver驱动与对接文档 v1.zip
