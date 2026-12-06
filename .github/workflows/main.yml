@@ -1,0 +1,613 @@
+name: build-wind-ko
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android12-5.10.198
+            kernel_version: "5.10.198"
+            urls: >-
+              https://android.googlesource.com/kernel/common
+              https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/kernel/common.git
+            ref: android12-5.10.198_r00
+            zero_versions: "1"
+            config: gki_defconfig
+            cc: "LLVM=1"
+            llvmver: "14"
+            llvm_unprefixed: "1"
+            no_lto: "1"
+            mode: full
+          - name: android13-5.15.149
+            kernel_version: "5.15.149"
+            urls: >-
+              https://android.googlesource.com/kernel/common
+              https://github.com/aosp-mirror/kernel_common.git
+              https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/kernel/common.git
+            ref: android13-5.15.149_r00
+            zero_versions: "1"
+            config: gki_defconfig
+            cc: "LLVM=1"
+            llvmver: "14"
+            llvm_unprefixed: "1"
+            no_lto: "1"
+            mode: full
+          - name: android14-6.1
+            kernel_version: ""
+            urls: >-
+              https://github.com/aosp-mirror/kernel_common.git
+              https://android.googlesource.com/kernel/common
+            ref: android14-6.1
+            zero_versions: "1"
+            config: gki_defconfig
+            cc: "LLVM=-17"
+            llvmver: "17"
+            mode: modpost
+          - name: android15-6.6
+            kernel_version: "6.6.66"
+            urls: >-
+              https://github.com/aosp-mirror/kernel_common.git
+              https://android.googlesource.com/kernel/common
+            ref: android15-6.6.66_r00
+            zero_versions: "1"
+            config: gki_defconfig
+            cc: "LLVM=-18"
+            llvmver: "18"
+            mode: modpost
+          - name: android16-6.12.58-device
+            kernel_version: "6.12.58"
+            device_sha: "7704a1ae279b"
+            device_vermagic_prefix: "6.12.58-android16-6-g7704a1ae279b-ab15213644-4k"
+            urls: >-
+              https://android.googlesource.com/kernel/common
+              https://github.com/aosp-mirror/kernel_common.git
+              https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/kernel/common.git
+            ref: android16-6.12.58_r00
+            config: ""
+            config_file: tools/device/config/android16-6.12.58-device.config
+            localversion: "-android16-6-g7704a1ae279b-ab15213644-4k"
+            zero_versions: "1"
+            cc: "LLVM=-19"
+            llvmver: "19"
+            mode: modpost
+          - name: android17-6.18.21
+            kernel_version: "6.18.21"
+            urls: >-
+              https://android.googlesource.com/kernel/common
+              https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/kernel/common.git
+            sha: f957accaf5634f841071adb4f35286ef2779d5b1
+            zero_versions: "1"
+            config: gki_defconfig
+            cc: "LLVM=-21"
+            llvmver: "21"
+            mode: modpost
+
+    steps:
+      - name: Checkout driver source
+        uses: actions/checkout@v4
+
+      - name: Check device config
+        run: |
+          CFG="${{ matrix.config_file }}"
+          if [ -z "$CFG" ]; then
+            echo "本行用 gki_defconfig, 不需要设备 config"
+            exit 0
+          fi
+          if [ ! -f "$CFG" ]; then
+            echo "::error::缺少设备 config: $CFG"
+            exit 1
+          fi
+          echo "设备 config: $CFG  $(wc -l < "$CFG") 行"
+          grep -E '^CONFIG_(MODVERSIONS|EXTENDED_MODVERSIONS|ASM_MODVERSIONS|CFI_CLANG|SMP|PREEMPT)=' "$CFG" || true
+
+      - name: Add swap
+        run: |
+          if [ ! -f /swapfile ]; then
+            sudo fallocate -l 8G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192
+            sudo chmod 600 /swapfile
+            sudo mkswap /swapfile > /dev/null
+            sudo swapon /swapfile
+          fi
+          free -m
+          swapon --show || true
+          df -h / | tail -1
+
+      - name: Fix apt (mirrorlist + DNS + IPv4-only)
+        run: |
+          set -x
+          echo "== 现状 =="
+          cat /etc/resolv.conf || true
+          cat /etc/apt/apt-mirrors.txt 2>/dev/null || echo "(无 apt-mirrors.txt)"
+          getent ahostsv4 archive.ubuntu.com | head -3 || echo "A 记录 FAIL"
+          getent ahostsv6 archive.ubuntu.com | head -3 || echo "AAAA 无记录"
+
+          sudo rm -f /etc/apt/apt-mirrors.txt
+          sudo rm -f /etc/apt/apt.conf.d/*mirror* 2>/dev/null || true
+          sudo rm -f /etc/apt/apt.conf.d/*proxy*  2>/dev/null || true
+
+          sudo rm -rf /etc/apt/sources.list.d/*
+          sudo tee /etc/apt/sources.list >/dev/null <<'EOF'
+          deb http://archive.ubuntu.com/ubuntu jammy main restricted universe multiverse
+          deb http://archive.ubuntu.com/ubuntu jammy-updates main restricted universe multiverse
+          deb http://archive.ubuntu.com/ubuntu jammy-backports main restricted universe multiverse
+          deb http://security.ubuntu.com/ubuntu jammy-security main restricted universe multiverse
+          EOF
+
+          echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf
+          getent ahostsv4 archive.ubuntu.com | head -3 || true
+
+          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1    || true
+          sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1 || true
+          sudo sysctl -w net.ipv6.conf.eth0.disable_ipv6=1   || true
+          ip -6 addr show 2>/dev/null | head -5 || true
+
+          sudo sed -i '/^precedence ::ffff:0:0\/96/d' /etc/gai.conf 2>/dev/null || \
+            sudo sh -c 'echo "# gai" > /etc/gai.conf'
+          echo 'precedence ::ffff:0:0/96  100' | sudo tee -a /etc/gai.conf
+
+          sudo tee /etc/apt/apt.conf.d/99wind-ci >/dev/null <<'EOF'
+          Acquire::ForceIPv4 "true";
+          Acquire::Retries "8";
+          Acquire::http::Timeout "60";
+          Acquire::https::Timeout "60";
+          EOF
+
+          sudo apt-get clean
+          sudo apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=8 update
+
+      - name: Install cross toolchain
+        run: |
+          APT_OPTS="-o Acquire::ForceIPv4=true -o Acquire::Retries=8 -o Acquire::http::Timeout=60"
+          PKGS="gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev dwarves libdwarf-dev kmod wget curl gnupg ca-certificates"
+
+          if sudo apt-get $APT_OPTS install -y --no-install-recommends $PKGS; then
+            echo "[OK] 官方源(IPv4)安装成功"
+          else
+            echo "!! 官方源失败, 切清华镜像"
+            sudo sed -i \
+              -e 's|http://archive.ubuntu.com/ubuntu|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|g' \
+              -e 's|http://security.ubuntu.com/ubuntu|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|g' \
+              /etc/apt/sources.list
+            sudo apt-get $APT_OPTS clean
+            sudo apt-get $APT_OPTS update || true
+            if sudo apt-get $APT_OPTS install -y --no-install-recommends $PKGS; then
+              echo "[OK] 清华源安装成功"
+            else
+              echo "!! 清华源失败, 切阿里云镜像"
+              sudo sed -i 's|https://mirrors.tuna.tsinghua.edu.cn/ubuntu|https://mirrors.aliyun.com/ubuntu|g' /etc/apt/sources.list
+              sudo apt-get $APT_OPTS clean
+              sudo apt-get $APT_OPTS update || true
+              sudo apt-get $APT_OPTS install -y --no-install-recommends $PKGS
+              echo "[OK] 阿里云源安装成功"
+            fi
+          fi
+
+          wget -4 -qO /tmp/llvm.sh --tries=8 --timeout=60 --waitretry=5 \
+            https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          if [ -n "${{ matrix.llvmver }}" ]; then
+            sudo /tmp/llvm.sh "${{ matrix.llvmver }}" all
+          fi
+
+      - name: Expose unprefixed LLVM tools
+        if: ${{ matrix.llvm_unprefixed == '1' }}
+        run: |
+          V="${{ matrix.llvmver }}"
+          BIN="/usr/lib/llvm-$V/bin"
+          if [ ! -d "$BIN" ]; then
+            echo "!! 找不到 $BIN"
+            ls -d /usr/lib/llvm-* 2>/dev/null || true
+            exit 1
+          fi
+          sudo mkdir -p /usr/local/llvm-shim
+          for t in clang clang++ ld.lld lld llvm-ar llvm-nm llvm-objcopy llvm-objdump \
+                   llvm-readelf llvm-strip llvm-size llvm-ranlib llvm-as llvm-dis \
+                   llvm-link llvm-addr2line llvm-profdata; do
+            if [ -x "$BIN/$t" ]; then
+              sudo ln -sf "$BIN/$t" "/usr/local/llvm-shim/$t"
+            else
+              echo "  跳过 $t"
+            fi
+          done
+          echo "/usr/local/llvm-shim" >> "$GITHUB_PATH"
+          export PATH="/usr/local/llvm-shim:$PATH"
+          which clang ld.lld llvm-ar
+          clang --version | head -1
+          ld.lld --version
+
+      - name: Clone kernel source
+        run: |
+          SHA="${{ matrix.sha }}"
+          REF="${{ matrix.ref }}"
+          ok=0
+          for u in ${{ matrix.urls }}; do
+            echo "===== 源: $u ====="
+            for i in 1 2 3; do
+              rm -rf kernel-src
+              if [ -n "$SHA" ]; then
+                git init -q kernel-src
+                git -C kernel-src remote add origin "$u"
+                if timeout 900 git -C kernel-src -c http.version=HTTP/1.1 \
+                     -c http.postBuffer=524288000 fetch --depth 1 origin "$SHA"; then
+                  if git -C kernel-src checkout -q FETCH_HEAD; then ok=1; fi
+                fi
+              else
+                if timeout 900 git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 \
+                     clone --depth 1 --branch "$REF" "$u" kernel-src; then
+                  ok=1
+                fi
+              fi
+              [ "$ok" = "1" ] && break
+              echo "  第 $i 次失败，退避 $((i * 15))s 后重试"
+              sleep $((i * 15))
+            done
+            if [ "$ok" = "1" ]; then echo "拉取成功: $u"; break; fi
+            echo "!! 这个源拿不到，换下一个"
+          done
+          if [ "$ok" != "1" ]; then echo "!! 所有源都失败"; exit 1; fi
+
+          GOT=$(awk -F'= *' '/^VERSION /{a=$2} /^PATCHLEVEL /{b=$2} /^SUBLEVEL /{c=$2} END{print a"."b"."c}' kernel-src/Makefile)
+          echo "源码版本: $GOT"
+          git -C kernel-src log --oneline -1
+          WANT="${{ matrix.kernel_version }}"
+          if [ -n "$WANT" ] && [ "$GOT" != "$WANT" ]; then
+            echo "!! 版本不符：期望 $WANT，实际 $GOT"
+            exit 1
+          fi
+
+      - name: Configure kernel
+        run: |
+          cd kernel-src
+          CFG="${{ matrix.config_file }}"
+          if [ -n "$CFG" ]; then
+            cp "$GITHUB_WORKSPACE/$CFG" .config
+            make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          else
+            make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- ${{ matrix.config }}
+          fi
+
+      - name: Enable required configs
+        run: |
+          cd kernel-src
+          ./scripts/config \
+            --enable CONFIG_KPROBES \
+            --enable CONFIG_KRETPROBES \
+            --enable CONFIG_PERF_EVENTS \
+            --enable CONFIG_HW_BREAKPOINT \
+            --enable CONFIG_MISC_DEVICES \
+            --disable CONFIG_AUTOFDO_CLANG \
+            --enable CONFIG_DEBUG_INFO_BTF \
+            --enable CONFIG_DEBUG_INFO_BTF_MODULES \
+            --disable CONFIG_HEADERS_INSTALL \
+            --disable CONFIG_GENDWARFKSYMS \
+            --disable CONFIG_MEM_ALLOC_PROFILING \
+            --disable CONFIG_WERROR \
+            --disable CONFIG_TRIM_UNUSED_KSYMS \
+            --set-str CONFIG_UNUSED_KSYMS_WHITELIST "" \
+            --disable CONFIG_MODULE_SIG_PROTECT \
+            --set-str CONFIG_MODULE_SIG_PROTECT_LIST "" \
+            || true
+
+          if [ -n "${{ matrix.config_file }}" ]; then
+            ./scripts/config \
+              --disable CONFIG_MODULE_SIG_ALL \
+              --disable CONFIG_MODULE_SIG_FORCE \
+              --disable CONFIG_CFI_PERMISSIVE \
+              --disable CONFIG_WERROR \
+              || true
+          fi
+
+          # LOCALVERSION 不再只在设备 config 下生效 —— 真机内核带
+          # -androidNN-N-gSHA-ab... 后缀, gki_defconfig 默认是空的,
+          # 不补上去 vermagic 第一段就对不上。
+          LV="${{ matrix.localversion }}"
+          if [ -n "$LV" ]; then
+            ./scripts/config --set-str CONFIG_LOCALVERSION "$LV" --disable CONFIG_LOCALVERSION_AUTO
+            echo "强制 LOCALVERSION = $LV"
+          fi
+
+          if [ "${{ matrix.no_lto }}" = "1" ]; then
+            ./scripts/config \
+              --disable CONFIG_LTO \
+              --disable CONFIG_LTO_CLANG \
+              --disable CONFIG_LTO_CLANG_THIN \
+              --disable CONFIG_LTO_CLANG_FULL \
+              --disable CONFIG_CFI_CLANG \
+              --disable CONFIG_CFI_ICALL_NORMALIZE_INTEGERS \
+              || true
+          fi
+
+          make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+
+          if grep -q '^CONFIG_TRIM_UNUSED_KSYMS=y' .config; then
+            echo "::error::TRIM_UNUSED_KSYMS 还是 y"
+            exit 1
+          fi
+          if grep -q '^CONFIG_MODULE_SIG_PROTECT=y' .config; then
+            echo "::error::MODULE_SIG_PROTECT 还是 y"
+            exit 1
+          fi
+          SPL=$(sed -n 's/^CONFIG_MODULE_SIG_PROTECT_LIST="\(.*\)"$/\1/p' .config)
+          if [ -n "$SPL" ]; then
+            echo "::error::MODULE_SIG_PROTECT_LIST 还是 \"$SPL\""
+            exit 1
+          fi
+
+          echo "== 关键配置 =="
+          grep -E "^CONFIG_(LTO|LTO_CLANG|LTO_CLANG_THIN|LTO_CLANG_FULL|CFI_CLANG|WERROR|DEBUG_INFO_BTF|KPROBES)[= ]" .config || true
+
+      - name: Prepare kernel modules
+        run: |
+          cd kernel-src
+          if [ -n "${{ matrix.llvmver }}" ]; then
+            clang-${{ matrix.llvmver }} --version | head -1
+          else
+            aarch64-linux-gnu-gcc --version | head -1
+          fi
+          make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" -O modules_prepare \
+            > /tmp/prepare.log 2>&1 \
+            || { echo "=== prepare FAILED, tail 120 lines ==="; tail -120 /tmp/prepare.log; exit 1; }
+
+      - name: Get Module.symvers
+        run: |
+          cd kernel-src
+          if [ "${{ matrix.mode }}" = "full" ]; then
+            make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" modules \
+              || echo "!! 完整构建非零退出，先看有没有 symvers"
+            if [ -s vmlinux.symvers ]; then
+              cp vmlinux.symvers Module.symvers
+              echo "取自 vmlinux.symvers"
+            elif [ -s Module.symvers ]; then
+              echo "取自根 Module.symvers"
+            else
+              echo "!! 没有产出 symvers"; exit 1
+            fi
+          else
+            make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" modpost
+            test -s vmlinux.symvers
+            cp vmlinux.symvers Module.symvers
+          fi
+          test -s Module.symvers
+          wc -l Module.symvers
+
+      - name: Check CFI / module_layout / key symbols
+        run: |
+          cd kernel-src
+          grep -E "CONFIG_CFI_CLANG|CONFIG_LTO_CLANG|CONFIG_LTO_CLANG_THIN" .config || echo "!! CFI/LTO 未启用"
+          grep -E "module_layout" Module.symvers || echo "!! module_layout 不在 Module.symvers"
+          for sym in register_kprobe unregister_kprobe filp_open kernel_read; do
+            if grep -qE "^[^[:space:]]+[[:space:]]+$sym[[:space:]]" Module.symvers; then
+              echo "  $sym OK"
+            else
+              echo "  $sym 缺"
+            fi
+          done
+
+      - name: Verify config matches device
+        if: ${{ matrix.config_file }}
+        run: |
+          cd kernel-src
+          DEV="$GITHUB_WORKSPACE/${{ matrix.config_file }}"
+          bad=0
+          for k in CFI_CLANG CFI_ICALL_NORMALIZE_INTEGERS CFI_PERMISSIVE \
+                   LTO_NONE RANDSTRUCT_NONE RANDSTRUCT_FULL \
+                   ANDROID_VENDOR_HOOKS ANDROID_KABI_RESERVE ANDROID_VENDOR_OEM_DATA \
+                   ARM64_MTE ARM64_PTR_AUTH ARM64_PAN SHADOW_CALL_STACK \
+                   TASKS_RCU VMAP_STACK THREAD_INFO_IN_TASK SCHED_INFO PSI \
+                   KASAN KASAN_HW_TAGS UBSAN UBSAN_TRAP KPROBES PERF_EVENTS \
+                   MODVERSIONS EXTENDED_MODVERSIONS SMP PREEMPT THREAD_SIZE_ORDER \
+                   ARM64_64K_PAGES; do
+            a=$(grep -E "^CONFIG_${k}=" .config | head -1 | cut -d= -f2-)
+            b=$(grep -E "^CONFIG_${k}=" "$DEV" | head -1 | cut -d= -f2-)
+            [ -n "$a" ] || a="n"; [ -n "$b" ] || b="n"
+            if [ "$a" = "$b" ]; then
+              echo "  $k = $a"
+            else
+              echo "::error::$k 不一致: 本树=$a 真机=$b"
+              bad=1
+            fi
+          done
+          grep -E '^CONFIG_LOCALVERSION' .config
+          exit $bad
+
+      - name: Verify kernel source set
+        run: |
+          missing=0
+          for f in memory.c memory.h comm.h entry.c nlcomm.c sym.c clonebp.c clonebp.h gyro.c \
+                   winddiag.c winddiag.h mmuwatch.c mmuwatch.h windsnap.c windsnap.h \
+                   ptrscan.c ptrscan.h cond.c cond.h hide.c hide.h; do
+            if [ ! -f "kernel/$f" ]; then
+              echo "::error::缺少 kernel/$f"
+              missing=1
+            fi
+          done
+          if grep -q 'tr_hits' kernel/memory.c && ! grep -q 'WIND_HAVE_TR_STATS' kernel/memory.h; then
+            echo "::warning::memory.h 落后于 memory.c"
+          fi
+          exit $missing
+
+      - name: Build wind module
+        run: |
+          mkdir -p kernel-src/drivers/wind
+          cp -r kernel/* kernel-src/drivers/wind/
+          cd kernel-src
+          make ARCH=arm64 ${{ matrix.cc }} CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" M=drivers/wind modules
+
+      - name: Zero __versions (no-CRC route)
+        if: matrix.zero_versions
+        run: |
+          cd kernel-src
+          KM=drivers/wind/bnkrn.ko
+          python3 ../tools/zero_versions.py "$KM"
+          DEVICE_PREFIX="${{ matrix.device_vermagic_prefix }}" python3 - "$KM" <<'PY'
+          import os, struct, sys
+          p = sys.argv[1]
+          prefix = os.environ.get('DEVICE_PREFIX', '')
+          d = open(p, 'rb').read()
+          shoff = struct.unpack_from('<Q', d, 0x28)[0]
+          es = struct.unpack_from('<H', d, 0x3A)[0]
+          n = struct.unpack_from('<H', d, 0x3C)[0]
+          si = struct.unpack_from('<H', d, 0x3E)[0]
+          so = struct.unpack_from('<Q', d, shoff + si * es + 24)[0]
+          ss = struct.unpack_from('<Q', d, shoff + si * es + 32)[0]
+          nm = d[so:so + ss]
+          secs = {}
+          for k in range(n):
+              o = shoff + k * es
+              no = struct.unpack_from('<I', d, o)[0]
+              secs[nm[no:nm.index(b'\0', no)].decode('latin1')] = (
+                  struct.unpack_from('<Q', d, o + 24)[0],
+                  struct.unpack_from('<Q', d, o + 32)[0])
+          if '__versions' not in secs:
+              raise SystemExit('::error::没有 __versions 段')
+          left = {k: v[1] for k, v in secs.items()
+                  if (k == '__versions' or k.endswith('version_ext_crcs')
+                      or k.endswith('version_ext_names')) and v[1] != 0}
+          print('version 类段:', {k: v[1] for k, v in secs.items() if 'version' in k})
+          if left:
+              raise SystemExit('::error::段还没清零: %s' % left)
+          off, size = secs['.modinfo']
+          vm = [x for x in d[off:off + size].split(b'\0') if x.startswith(b'vermagic=')]
+          if not vm:
+              raise SystemExit('::error::.modinfo 里没有 vermagic')
+          tail = vm[0].split(b' ', 1)[1] if b' ' in vm[0] else b''
+          if prefix:
+              if tail != b'SMP preempt mod_unload modversions aarch64':
+                  raise SystemExit('::error::vermagic 尾巴不对: [%s]' % tail.decode())
+          else:
+              if b'modversions' not in tail or not tail.endswith(b'aarch64'):
+                  raise SystemExit('::error::尾巴缺 modversions 或不是 aarch64: [%s]' % tail.decode())
+          print('[OK] __versions 全 0')
+          print('      %s' % vm[0].decode())
+          PY
+
+      - name: Show module info
+        run: |
+          KM=kernel-src/drivers/wind/bnkrn.ko
+          file "$KM"
+          modinfo "$KM" || true
+          ls -lh "$KM"
+          WANT="${{ matrix.device_vermagic_prefix }}"
+          if [ -z "$WANT" ] && [ -n "${{ matrix.zero_versions }}" ]; then
+            VM=$(modinfo -F vermagic "$KM")
+            TAIL=$(printf '%s' "$VM" | cut -d' ' -f2-)
+            echo "vermagic 尾巴 = [$TAIL]"
+            case "$TAIL" in
+              *modversions*aarch64*) echo "[OK] 尾巴带 modversions 且为 aarch64" ;;
+              *) echo "::error::尾巴缺 modversions 或不是 aarch64: [$TAIL]"; exit 1 ;;
+            esac
+          fi
+          if [ -n "$WANT" ]; then
+            VM=$(modinfo -F vermagic "$KM")
+            GOT=$(printf '%s' "$VM" | awk '{print $1}')
+            TAIL=$(printf '%s' "$VM" | cut -d' ' -f2-)
+            echo "vermagic 版本段: $GOT  (真机 $WANT)"
+            if [ -n "${{ matrix.zero_versions }}" ]; then
+              if [ "$TAIL" = "SMP preempt mod_unload modversions aarch64" ]; then
+                echo "[OK] vermagic 尾巴匹配"
+              else
+                echo "::error::vermagic 尾巴不对: [$TAIL]"
+                exit 1
+              fi
+            elif [ "$GOT" != "$WANT" ]; then
+              echo "::error::vermagic 与真机不一致"
+              exit 1
+            fi
+          fi
+          readelf -SW "$KM" | grep -E "__versions|version_ext" || echo "  (没有版本段)"
+
+      - name: Rename module by kernel version
+        run: |
+          set -eu
+          KM=kernel-src/drivers/wind/bnkrn.ko
+          KV="${{ matrix.kernel_version }}"
+          if [ -z "$KV" ]; then
+            # 没在矩阵里写死的, 从 vermagic 第一段取
+            KV=$(modinfo -F vermagic "$KM" | awk '{print $1}' | cut -d- -f1)
+            echo "从 vermagic 取到 $KV"
+          fi
+          case "$KV" in
+            [0-9]*.[0-9]*) ;;
+            *) echo "::error::内核版本不合法: [$KV]"; exit 1 ;;
+          esac
+          mkdir -p dist
+          cp "$KM" "dist/bnkrn-${KV}.ko"
+          echo "[OK] dist/bnkrn-${KV}.ko"
+          ls -l dist
+
+      - name: Upload module artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bnkrn-${{ matrix.name }}
+          path: dist/bnkrn-*.ko
+          if-no-files-found: error
+
+  # 把 6 个 ko 加密内嵌进刷入器, 编成单个 arm64 可执行文件
+  flasher:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all ko
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bnkrn-*
+          path: dist
+          merge-multiple: true
+
+      - name: List payload sources
+        run: ls -l dist
+
+      - name: Setup NDK
+        run: |
+          curl -fsSL --retry 8 -o /tmp/ndk.zip \
+            https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q /tmp/ndk.zip -d /opt
+          echo "ANDROID_NDK_HOME=/opt/android-ndk-r27c" >> "$GITHUB_ENV"
+          "$ANDROID_NDK_HOME/ndk-build" --version
+
+      - name: Generate payload.c
+        run: |
+          python3 tools/mkpayload.py dist/*.ko -o tools/flasher/jni/payload.c
+          wc -c tools/flasher/jni/payload.c
+
+      - name: Build flasher
+        run: |
+          cd tools/flasher
+          "$ANDROID_NDK_HOME/ndk-build" \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk
+          ls -lh libs/arm64-v8a/
+
+      - name: Self test unpack path
+        run: |
+          set -eu
+          KV=$(grep -oP '\{ "\K[0-9.]+' tools/flasher/jni/payload.c | head -1)
+          echo "用 $KV 试解"
+          gcc -O2 -std=gnu11 -Itools/flasher/jni -o /tmp/wt \
+            tools/selftest_extract.c \
+            tools/flasher/jni/loader.c \
+            tools/flasher/jni/chacha20.c \
+            tools/flasher/jni/payload.c
+          BNKRN_KVER_FORCE="$KV" /tmp/wt /tmp/selftest.ko
+          ls -l /tmp/selftest.ko
+          # 解出来的必须是 ELF 且是 ko
+          head -c 4 /tmp/selftest.ko | od -An -tx1 | grep -q '7f 45 4c 46' \
+            || { echo "::error:: 解出来的不是 ELF"; exit 1; }
+
+      - name: Upload flasher
+        uses: actions/upload-artifact@v4
+        with:
+          name: bnkrn-flash-arm64
+          path: tools/flasher/libs/arm64-v8a/wind_flash
+          if-no-files-found: error

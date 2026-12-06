@@ -1,0 +1,18 @@
+[Unit]
+Description=BNKRN license server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/bnkrn
+ExecStart=/usr/bin/python3 /srv/bnkrn/app.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/bnkrn
+User=root
+
+[Install]
+WantedBy=multi-user.target
