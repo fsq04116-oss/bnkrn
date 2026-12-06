@@ -1,4 +1,4 @@
-﻿# BNKRN Driver — Android ARM64 内核驱动
+﻿# BNKRN — Android ARM64 内核驱动
 
 **中文** | [English](README.en.md) | [日本語](README.ja.md) | [Русский](README.ru.md) | [한국어](README.ko.md)
 
@@ -8,19 +8,17 @@ Android / Linux ARM64 内核态内存读写与调试框架
 
 ---
 
-## 作者与联系方式
+## 关于
 
 | 项目 | 信息 |
 |---|---|
-| 作者 | 阿念-川上富江Tomie |
-| 致谢 | 小黑 — JiagNight |
-| 联系邮箱 | xuboyuan763@gmail.com |
-| 问题反馈 | 优先提 issue，附内核版本、机型、`dmesg` 尾部 200 行 |
+| 项目名 | BNKRN |
+| 官网 | <https://bnkrn.jujue.sbs/> |
+| 下载 | <https://bnkrn.jujue.sbs/download> |
+| 版本记录 | <https://bnkrn.jujue.sbs/changelog> |
+| 设备验证 | <https://bnkrn.jujue.sbs/verify> |
+| 反馈 | 附内核版本、机型、`dmesg` 尾部 200 行 |
 
-作者本人只有 `阿念-川上富江Tomie` 两个名号
-本项目开源仅供学习交流，请勿商用或用于非法用途
-
----
 
 ## 支持范围
 

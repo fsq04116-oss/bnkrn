@@ -1327,5 +1327,4 @@ module_exit(driver_unload);
 MODULE_DESCRIPTION("BNKRN Linux driver - kernel driver for all devices.");
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("白柠");
-MODULE_AUTHOR("TomieNian-阿念");
 MODULE_VERSION("v1");

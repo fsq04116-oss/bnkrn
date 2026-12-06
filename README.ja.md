@@ -1,4 +1,4 @@
-# BNKRN Driver — Android ARM64 カーネルモジュール (bnkrn.ko)
+# BNKRN — Android ARM64 カーネルモジュール (bnkrn.ko)
 
 [中文](README.md) | [English](README.en.md) | **日本語** | [Русский](README.ru.md) | [한국어](README.ko.md)
 
@@ -12,12 +12,9 @@ Android / Linux ARM64 向けカーネル空間メモリアクセス・デバッ�
 
 | 項目 | 情報 |
 |---|---|
-| 作者 | 阿念-川上富江Tomie |
-| 謝辞 | 小黑 — JiagNight |
 | 連絡先 | xuboyuan763@gmail.com |
 | 不具合報告 | issue を推奨。カーネル版、機種、`dmesg` 末尾 200 行を添付 |
 
-作者名義は `阿念-川上富江Tomie` のみ
 本プロジェクトは学習・研究目的の公開であり、商用利用や違法用途を想定しない
 
 ---

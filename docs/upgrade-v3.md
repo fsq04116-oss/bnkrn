@@ -1,6 +1,6 @@
 # BNKRN_driver v3 升级说明
 
-> 基线：`Aniansoda/BNKRN_drivers` main（2026-11-29）
+> 基线：BNKRN v3 基线（2026-11-29）
 > 目标：把 `DRIVER_PROMPT.md` 第六节“实测短板”与第八节“升级路线”里的能力真正落到内核侧
 > 兼容：旧 opcode（0x01..0x5B）语义与结构体**一字未改**，旧客户端不用改代码
 
@@ -689,7 +689,7 @@ Ver.30.0 的原载荷（没设备验证，也没对应 config），要用同样�
 ### 9.1 仓库与分支
 
 ```
-上游   : Aniansoda/BNKRN_drivers
+仓库   : BNKRN
 fork   : fsq04116-oss/BNKRN_drivers
 分支   : bnkrn-v1（已设为 fork 默认分支，否则 workflow_dispatch 找不到 workflow）
 提交   : 27978c3  BNKRN v1: rename + v3 + packaging pipeline

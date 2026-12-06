@@ -1,4 +1,4 @@
-# BNKRN Driver — Android ARM64 Kernel Module (bnkrn.ko)
+# BNKRN — Android ARM64 Kernel Module (bnkrn.ko)
 
 [中文](README.md) | **English** | [日本語](README.ja.md) | [Русский](README.ru.md) | [한국어](README.ko.md)
 
@@ -8,19 +8,17 @@ Zero-CRC route, every out-of-whitelist symbol resolved at runtime
 
 ---
 
-## Authors
+## 关于
 
-| Item | Info |
+| 项目 | 信息 |
 |---|---|
-| Author | 阿念-川上富江Tomie |
-| Credits | 小黑 — JiagNight |
-| Contact | xuboyuan763@gmail.com |
-| Bug reports | Open an issue with kernel version, device model, last 200 lines of `dmesg` |
+| 项目名 | BNKRN |
+| 官网 | <https://bnkrn.jujue.sbs/> |
+| 下载 | <https://bnkrn.jujue.sbs/download> |
+| 版本记录 | <https://bnkrn.jujue.sbs/changelog> |
+| 设备验证 | <https://bnkrn.jujue.sbs/verify> |
+| 反馈 | 附内核版本、机型、`dmesg` 尾部 200 行 |
 
-The author publishes under `阿念-川上富江Tomie` only
-Open source for study and research only — no commercial or unlawful use
-
----
 
 ## Supported kernels
 

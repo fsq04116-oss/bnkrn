@@ -1,4 +1,4 @@
-# BNKRN Driver — модуль ядра Android ARM64 (bnkrn.ko)
+# BNKRN — модуль ядра Android ARM64 (bnkrn.ko)
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | **Русский** | [한국어](README.ko.md)
 
@@ -8,19 +8,17 @@
 
 ---
 
-## Автор
+## 关于
 
-| Пункт | Данные |
+| 项目 | 信息 |
 |---|---|
-| Автор | 阿念-川上富江Tomie |
-| Благодарности | 小黑 — JiagNight |
-| Контакт | xuboyuan763@gmail.com |
-| Ошибки | Заводите issue, приложив версию ядра, модель устройства и последние 200 строк `dmesg` |
+| 项目名 | BNKRN |
+| 官网 | <https://bnkrn.jujue.sbs/> |
+| 下载 | <https://bnkrn.jujue.sbs/download> |
+| 版本记录 | <https://bnkrn.jujue.sbs/changelog> |
+| 设备验证 | <https://bnkrn.jujue.sbs/verify> |
+| 反馈 | 附内核版本、机型、`dmesg` 尾部 200 行 |
 
-Автор публикует проект только под именем `阿念-川上富江Tomie`
-Проект открыт исключительно для изучения; коммерческое или противоправное использование не предусмотрено
-
----
 
 ## Поддерживаемые ядра
 

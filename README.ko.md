@@ -1,4 +1,4 @@
-# BNKRN Driver — Android ARM64 커널 모듈 (bnkrn.ko)
+# BNKRN — Android ARM64 커널 모듈 (bnkrn.ko)
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | [Русский](README.ru.md) | **한국어**
 
@@ -12,12 +12,9 @@ Android / Linux ARM64 커널 공간 메모리 읽기·쓰기 및 디버깅 프�
 
 | 항목 | 정보 |
 |---|---|
-| 저자 | 阿念-川上富江Tomie |
-| 감사 | 小黑 — JiagNight |
 | 연락처 | xuboyuan763@gmail.com |
 | 문제 보고 | issue 권장, 커널 버전·기기 모델·`dmesg` 마지막 200줄 첨부 |
 
-저자 명의는 `阿念-川上富江Tomie` 하나뿐
 본 프로젝트는 학습·연구 목적으로만 공개하며 상업적 또는 불법 사용을 상정하지 않음
 
 ---
