@@ -1,6 +1,6 @@
 # BNKRN 打包流水线 (可复现)
 #
-# 产物结构 (与官方 Ver.30.0 包一致):
+# 产物结构 (结构保持一致
 #   BNKRN-driver驱动与对接文档 Ver.<ver>.zip
 #     ├── BNKRN-driver 驱动介绍.json
 #     ├── 驱动加载器/
@@ -90,7 +90,7 @@ if (-not (Test-Path "$pkg\BNKRN-driver 驱动介绍.json")) {
     throw "缺少 out\pkg\BNKRN-driver 驱动介绍.json (仓库里带一份模板, 丢了就手写)"
 }
 
-# ---- 4. 压 zip (显式目录项, 与官方包同构) --------------------------
+# ---- 4. 压 zip (显式目录项, 结构保持一致
 Step "打包 zip"
 $zip = Join-Path (Resolve-Path out).Path "BNKRN-driver驱动与对接文档 $Version.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }

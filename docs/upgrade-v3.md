@@ -534,7 +534,7 @@ BNKRN-driver驱动与对接文档 v1.zip
       └── BNKRN-对接头文件.h          # v3 协议 + c_bnkrn 别名
 ```
 
-zip 带显式目录项（与官方 Ver.30.0 包 5 条 entry 同构）。一键重建：
+zip 带显式目录项（5 条 entry，结构与历史包一致）。一键重建：
 
 ```powershell
 .\tools\pack_release.ps1 -ReferenceLoader 'E:\path\BNKRN-drivers-load.sh'
@@ -557,7 +557,7 @@ zip 带显式目录项（与官方 Ver.30.0 包 5 条 entry 同构）。一键�
 [+] 模块在线
 ```
 
-内置载荷是从官方 Ver.30.0 包原样解出并改名的 6 个 ko（5.10 / 5.15 / 6.1 / 6.6 /
+内置载荷是从历史包里原样解出并改名的 6 个 ko（5.10 / 5.15 / 6.1 / 6.6 /
 6.12 / 6.18），不含本版 v3 的新代码；要让 v3 进包，等 CI 编出 `bnkrn-*.ko`
 后重跑 `tools/pack_release.ps1 -Ko ...`，流程不用改。
 ### 7.6 客户端链路验证（当前 v2 载荷）
