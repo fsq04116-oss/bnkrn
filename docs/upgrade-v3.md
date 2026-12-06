@@ -690,7 +690,7 @@ Ver.30.0 的原载荷（没设备验证，也没对应 config），要用同样�
 
 ```
 仓库   : BNKRN
-fork   : fsq04116-oss/BNKRN_drivers
+fork   : <GH_USER>/bnkrn
 分支   : bnkrn-v1（已设为 fork 默认分支，否则 workflow_dispatch 找不到 workflow）
 提交   : 27978c3  BNKRN v1: rename + v3 + packaging pipeline
          54d49ed  ci: use bnkrn.ko in workflow steps; bnkrndiag: include linux/mm.h
@@ -736,7 +736,7 @@ fork   : fsq04116-oss/BNKRN_drivers
 ### 9.5 用 CI 产物重新打包
 
 ```powershell
-gh run download 46396953345 -R fsq04116-oss/BNKRN_drivers -D E:\dsh\tmp\ci_dist
+gh run download 46396953345 -R <GH_USER>/bnkrn -D E:\dsh\tmp\ci_dist
 # 包里的 loader 直接用 CI 的 flasher 任务产物（它已经把 6 个 ko 加密内嵌好了）
 Copy-Item E:\dsh\tmp\ci_dist\bnkrn-flash-arm64\bnkrn_flash <pkg>\驱动加载器\BNKRN-drivers-load.sh
 ```
